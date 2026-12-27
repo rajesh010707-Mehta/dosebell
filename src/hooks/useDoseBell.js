@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { createDemoMedicines } from '../data/demoMedicines';
 import { getLocalDateKey } from '../utils/date';
 import { roundUnits, getUnitLabel } from '../utils/stock';
 import { deletePhoto } from '../utils/photos';
@@ -48,7 +47,7 @@ export function useDoseBell() {
       return saved;
     }
     return {
-      medicines: createDemoMedicines(),
+      medicines: [],
       logs: [],
     };
   });

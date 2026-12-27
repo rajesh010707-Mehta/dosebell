@@ -1,0 +1,16 @@
+node_modules
+dist
+.DS_Store
+*.log
+.env*
+.android
+.bash_logout
+.bashrc
+.cache
+.config
+.gemini
+.gradle
+.local
+.npm
+.profile
+.vercel

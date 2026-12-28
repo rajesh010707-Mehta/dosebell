@@ -9,7 +9,7 @@ const STRIP_PRESETS = [10, 15, 30];
 const COLOR_TAGS = ['#0D9488', '#10B981', '#D97706', '#0284C7', '#E11D48'];
 const TIME_PRESETS = ['08:30', '13:30', '20:30', '22:00'];
 
-export function MedicineSheet({ initialMed, t, onClose, onSave }) {
+export function MedicineSheet({ initialMed, t, onClose, onSave, onDelete }) {
   const [name, setName] = useState(initialMed?.name || '');
   const [form, setForm] = useState(initialMed?.form || 'tablet');
   const [strength, setStrength] = useState(initialMed?.strength || '');
@@ -383,12 +383,25 @@ export function MedicineSheet({ initialMed, t, onClose, onSave }) {
 
           {error && <p className="text-sm font-semibold text-[#E11D48]">{error}</p>}
 
-          <button
-            type="submit"
-            className="w-full min-h-[52px] rounded-2xl bg-[#0D9488] text-white font-bold text-base"
-          >
-            {t.saveMed}
-          </button>
+          <div className="flex gap-2">
+            {initialMed && onDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(initialMed)}
+                className="min-h-[52px] px-4 rounded-2xl bg-rose-50 text-[#E11D48] font-bold text-sm flex items-center justify-center gap-1.5 shrink-0"
+                aria-label={t.delete}
+              >
+                <Trash2 className="w-4 h-4" />
+                {t.delete}
+              </button>
+            )}
+            <button
+              type="submit"
+              className="flex-1 min-h-[52px] rounded-2xl bg-[#0D9488] text-white font-bold text-base"
+            >
+              {t.saveMed}
+            </button>
+          </div>
         </form>
       </div>
     </div>

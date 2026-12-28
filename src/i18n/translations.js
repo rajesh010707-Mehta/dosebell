@@ -148,6 +148,8 @@ export const translations = {
     lowStockBadge: 'Low stock',
     alarmForDays: 'Repeats for',
     untilLabel: 'until',
+    deleteMedTitle: 'Delete medicine?',
+    deleteMedDesc: 'This removes the medicine from your list. Past history logs stay safe.',
   },
   hi: {
     appName: 'DoseBell',
@@ -298,5 +300,7 @@ export const translations = {
     lowStockBadge: 'कम स्टॉक',
     alarmForDays: 'अलार्म अवधि:',
     untilLabel: 'तक',
+    deleteMedTitle: 'दवा हटाएं?',
+    deleteMedDesc: 'यह दवा आपकी सूची से हट जाएगी। पुराना लॉग सुरक्षित रहेगा।',
   },
 };

@@ -34,6 +34,7 @@ export function App() {
   const [medSheet, setMedSheet] = useState({ open: false, med: null });
   const [alarmSheet, setAlarmSheet] = useState({ open: false, meds: [], slot: null });
   const [alarmPromptMed, setAlarmPromptMed] = useState(null);
+  const [deleteConfirmMed, setDeleteConfirmMed] = useState(null);
   const [toast, setToast] = useState(null);
 
   const hour = new Date().getHours();
@@ -123,6 +124,8 @@ export function App() {
             onSkip={handleSkip}
             onOpenAlarm={(meds, slot) => setAlarmSheet({ open: true, meds, slot })}
             onOpenAdd={() => setMedSheet({ open: true, med: null })}
+            onEdit={(med) => setMedSheet({ open: true, med })}
+            onDelete={(med) => setDeleteConfirmMed(med)}
           />
         )}
         {tab === 'stock' && (
@@ -132,7 +135,10 @@ export function App() {
             onRestock={addRestock}
             onToggleActive={toggleMedicineActive}
             onEdit={(med) => setMedSheet({ open: true, med })}
-            onDelete={deleteMedicine}
+            onDelete={(medId) => {
+              const target = medicines.find((m) => m.id === medId);
+              if (target) setDeleteConfirmMed(target);
+            }}
             onOpenAdd={() => setMedSheet({ open: true, med: null })}
           />
         )}
@@ -210,7 +216,41 @@ export function App() {
           t={t}
           onClose={() => setMedSheet({ open: false, med: null })}
           onSave={handleSaveMed}
+          onDelete={(med) => {
+            setMedSheet({ open: false, med: null });
+            setDeleteConfirmMed(med);
+          }}
         />
+      )}
+
+      {deleteConfirmMed && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="clay-card p-5 max-w-sm w-full space-y-4">
+            <h3 className="font-bold text-slate-900 text-lg">
+              {t.deleteMedTitle} ({deleteConfirmMed.name})
+            </h3>
+            <p className="text-sm text-slate-600">{t.deleteMedDesc}</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmMed(null)}
+                className="flex-1 min-h-[48px] rounded-2xl bg-slate-100 text-slate-700 font-semibold text-sm"
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteMedicine(deleteConfirmMed.id);
+                  setDeleteConfirmMed(null);
+                }}
+                className="flex-1 min-h-[48px] rounded-2xl bg-[#E11D48] text-white font-semibold text-sm"
+              >
+                {t.delete}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {alarmPromptMed && (

@@ -9,11 +9,13 @@ import {
   MessageCircle,
   Moon,
   PackageCheck,
+  Pencil,
   Plus,
   SkipForward,
   Sun,
   Sunrise,
   Sunset,
+  Trash2,
 } from 'lucide-react';
 import { BrandMark, MedThumbnail } from './BrandMark';
 import { formatTime12h, getLocalDateKey, getTimeBucket } from '../utils/date';
@@ -39,6 +41,8 @@ export function TodayScreen({
   onSkip,
   onOpenAlarm,
   onOpenAdd,
+  onEdit,
+  onDelete,
 }) {
   const [refillOpen, setRefillOpen] = useState(false);
   const todayKey = getLocalDateKey();
@@ -300,9 +304,27 @@ export function TodayScreen({
                               />
                               <h3 className="font-bold text-slate-900 truncate">{med.name}</h3>
                             </div>
-                            <span className="text-xs font-bold tabular-nums px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 shrink-0">
-                              {formatTime12h(slot)}
-                            </span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="text-xs font-bold tabular-nums px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                                {formatTime12h(slot)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => onEdit(med)}
+                                className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center active:scale-95 transition-transform"
+                                aria-label={t.edit}
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onDelete(med)}
+                                className="w-9 h-9 rounded-xl bg-rose-50 text-[#E11D48] flex items-center justify-center active:scale-95 transition-transform"
+                                aria-label={t.delete}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                             <span className="text-xs font-medium text-slate-600 tabular-nums">
@@ -386,14 +408,32 @@ export function TodayScreen({
                       {med.dosePerIntake} {getUnitLabel(med.form, t)} · {med.remainingUnits} {t.left}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onTake(med, 'prn')}
-                    className="min-h-[48px] px-4 rounded-2xl bg-[#0D9488] text-white font-semibold text-sm flex items-center gap-1.5 shrink-0 active:scale-[0.98] transition-transform"
-                  >
-                    <Check className="w-4 h-4" />
-                    {t.take}
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onEdit(med)}
+                      className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"
+                      aria-label={t.edit}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(med)}
+                      className="w-10 h-10 rounded-xl bg-rose-50 text-[#E11D48] flex items-center justify-center"
+                      aria-label={t.delete}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onTake(med, 'prn')}
+                      className="min-h-[48px] px-4 rounded-2xl bg-[#0D9488] text-white font-semibold text-sm flex items-center gap-1.5 active:scale-[0.98] transition-transform"
+                    >
+                      <Check className="w-4 h-4" />
+                      {t.take}
+                    </button>
+                  </div>
                 </div>
               ))}
             </section>

@@ -77,7 +77,7 @@ export function App() {
   ];
 
   return (
-    <div className="max-w-md mx-auto min-h-dvh flex flex-col bg-[#F2F6F5] text-[#0F172A]">
+    <div className="max-w-md mx-auto min-h-dvh flex flex-col app-canvas text-[#0F172A]">
       <header className="sticky top-0 z-30 frosted-bar border-b border-slate-200/60 px-4 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <BrandMark className="w-9 h-9 shrink-0" />

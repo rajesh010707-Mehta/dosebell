@@ -2,8 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, Plus, Trash2, X } from 'lucide-react';
 import { getPhotoUrl, savePhoto } from '../utils/photos';
 
+import { formatTime12h } from '../utils/date';
+
 const FORMS = ['tablet', 'capsule', 'syrup', 'drops'];
 const STRIP_PRESETS = [10, 15, 30];
+const COLOR_TAGS = ['#0D9488', '#10B981', '#D97706', '#0284C7', '#E11D48'];
+const TIME_PRESETS = ['08:30', '13:30', '20:30', '22:00'];
 
 export function MedicineSheet({ initialMed, t, onClose, onSave }) {
   const [name, setName] = useState(initialMed?.name || '');
@@ -16,6 +20,7 @@ export function MedicineSheet({ initialMed, t, onClose, onSave }) {
   const [isPRN, setIsPRN] = useState(Boolean(initialMed?.isPRN));
   const [times, setTimes] = useState(initialMed?.times?.length ? initialMed.times : ['08:30']);
   const [expiryDate, setExpiryDate] = useState(initialMed?.expiryDate || '');
+  const [colorTag, setColorTag] = useState(initialMed?.colorTag || '#0D9488');
   const [photoId, setPhotoId] = useState(initialMed?.photoId || null);
   const [photoPreview, setPhotoPreview] = useState(null);
   const [error, setError] = useState('');
@@ -81,7 +86,7 @@ export function MedicineSheet({ initialMed, t, onClose, onSave }) {
       expiryDate: expiryDate.trim() || null,
       photoId,
       lowStockDays: initialMed?.lowStockDays ?? 4,
-      colorTag: initialMed?.colorTag || '#0D9488',
+      colorTag,
       notes: initialMed?.notes || '',
     });
   };
@@ -242,7 +247,7 @@ export function MedicineSheet({ initialMed, t, onClose, onSave }) {
           </label>
 
           {!isPRN && (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-semibold text-slate-700">{t.timesLabel}</label>
                 <button
@@ -253,6 +258,33 @@ export function MedicineSheet({ initialMed, t, onClose, onSave }) {
                   <Plus className="w-3.5 h-3.5" />
                   {t.addTime}
                 </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {TIME_PRESETS.map((preset) => {
+                  const active = times.includes(preset);
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() =>
+                        setTimes((prev) =>
+                          prev.includes(preset)
+                            ? prev.length > 1
+                              ? prev.filter((x) => x !== preset)
+                              : prev
+                            : [...prev, preset]
+                        )
+                      }
+                      className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold tabular-nums border transition-colors ${
+                        active
+                          ? 'bg-[#0D9488]/10 text-[#0D9488] border-[#0D9488]/40'
+                          : 'bg-slate-50 text-slate-600 border-slate-200'
+                      }`}
+                    >
+                      {formatTime12h(preset)}
+                    </button>
+                  );
+                })}
               </div>
               <div className="space-y-2">
                 {times.map((timeVal, idx) => (
@@ -280,6 +312,24 @@ export function MedicineSheet({ initialMed, t, onClose, onSave }) {
               </div>
             </div>
           )}
+
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-semibold text-slate-700">{t.colorTagLabel}</span>
+            <div className="flex items-center gap-2">
+              {COLOR_TAGS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setColorTag(c)}
+                  className={`w-7 h-7 rounded-full transition-transform ${
+                    colorTag === c ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : ''
+                  }`}
+                  style={{ backgroundColor: c }}
+                  aria-label={c}
+                />
+              ))}
+            </div>
+          </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">

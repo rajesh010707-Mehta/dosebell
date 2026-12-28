@@ -1,12 +1,34 @@
 import { useState } from 'react';
-import { Bell, Check, ChevronDown, ChevronUp, MessageCircle, Plus, SkipForward, AlertTriangle } from 'lucide-react';
-import { MedThumbnail } from './BrandMark';
+import {
+  AlertTriangle,
+  Bell,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  MessageCircle,
+  Moon,
+  PackageCheck,
+  Plus,
+  SkipForward,
+  Sun,
+  Sunrise,
+  Sunset,
+} from 'lucide-react';
+import { BrandMark, MedThumbnail } from './BrandMark';
 import { formatTime12h, getLocalDateKey, getTimeBucket } from '../utils/date';
 import { getUnitLabel, isLowStock } from '../utils/stock';
 import { buildRefillMessage, buildWhatsAppUrl } from '../utils/whatsapp';
 import { buildRefillIcs, downloadIcsFile } from '../utils/ics';
 
 const BUCKET_ORDER = ['morning', 'afternoon', 'evening', 'night'];
+
+const BUCKET_META = {
+  morning: { icon: Sunrise, color: 'text-amber-600' },
+  afternoon: { icon: Sun, color: 'text-orange-500' },
+  evening: { icon: Sunset, color: 'text-rose-500' },
+  night: { icon: Moon, color: 'text-slate-600' },
+};
 
 export function TodayScreen({
   medicines,
@@ -35,6 +57,7 @@ export function TodayScreen({
 
   let totalScheduled = 0;
   let takenScheduled = 0;
+  let pendingScheduled = 0;
   const buckets = { morning: [], afternoon: [], evening: [], night: [] };
 
   for (const med of activeScheduled) {
@@ -42,6 +65,7 @@ export function TodayScreen({
       totalScheduled += 1;
       const log = logMap.get(`${med.id}__${slot}`);
       if (log?.status === 'taken') takenScheduled += 1;
+      if (!log) pendingScheduled += 1;
       const bucket = getTimeBucket(slot);
       buckets[bucket].push({ med, slot, log });
     }
@@ -52,6 +76,14 @@ export function TodayScreen({
   }
 
   const pct = totalScheduled > 0 ? Math.round((takenScheduled / totalScheduled) * 100) : 0;
+  const ringR = 24;
+  const ringCirc = 2 * Math.PI * ringR;
+  const ringOffset = ringCirc - (pct / 100) * ringCirc;
+
+  const formattedDate = new Date().toLocaleDateString(
+    settings.language === 'hi' ? 'hi-IN' : 'en-IN',
+    { weekday: 'short', day: 'numeric', month: 'short' }
+  );
 
   const bucketLabels = {
     morning: t.bucketMorning,
@@ -78,32 +110,72 @@ export function TodayScreen({
 
   return (
     <div className="space-y-4">
-      <section className="clay-card p-4">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-semibold text-slate-700">{t.todayProgress}</span>
-          <span className="text-sm font-bold tabular-nums text-[#0D9488]">
-            {takenScheduled}/{totalScheduled} ({pct}%)
-          </span>
-        </div>
-        <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
-          <div
-            className="h-full rounded-full bg-[#0D9488] transition-all duration-300"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-      </section>
+      {totalScheduled > 0 && (
+        <section className="clay-card p-4 flex items-center gap-4">
+          <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
+            <svg className="w-16 h-16 -rotate-90" viewBox="0 0 60 60">
+              <circle
+                cx="30"
+                cy="30"
+                r={ringR}
+                fill="none"
+                stroke="#E2E8F0"
+                strokeWidth="6"
+              />
+              <circle
+                cx="30"
+                cy="30"
+                r={ringR}
+                fill="none"
+                stroke={pct === 100 ? '#10B981' : '#0D9488'}
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeDasharray={ringCirc}
+                strokeDashoffset={ringOffset}
+                className="transition-all duration-500"
+              />
+            </svg>
+            <span className="absolute text-xs font-bold tabular-nums text-slate-900">
+              {pct}%
+            </span>
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              {formattedDate}
+            </p>
+            <p className="text-base font-bold text-slate-900 mt-0.5 tabular-nums">
+              {takenScheduled} / {totalScheduled} {t.dosesTaken}
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">
+              {pendingScheduled === 0 ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#10B981]" />
+                  <span className="text-[#065F46] font-medium">{t.allDoneToday}</span>
+                </>
+              ) : (
+                <span className="tabular-nums">
+                  {pendingScheduled} {t.remainingToday}
+                </span>
+              )}
+            </p>
+          </div>
+        </section>
+      )}
 
       {lowStockMeds.length > 0 && (
-        <section className="rounded-3xl bg-amber-50 border border-amber-200/80 p-4">
+        <section className="rounded-3xl bg-amber-50/90 border border-amber-200 p-4 shadow-sm">
           <button
             type="button"
             onClick={() => setRefillOpen((v) => !v)}
             className="w-full flex items-center justify-between gap-2 text-left min-h-[44px]"
           >
             <div className="flex items-center gap-2.5">
-              <AlertTriangle className="w-5 h-5 text-[#D97706] shrink-0" />
+              <div className="w-9 h-9 rounded-2xl bg-amber-100 text-[#D97706] flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
               <div>
-                <p className="font-semibold text-amber-950 text-sm">{t.refillNeeded}</p>
+                <p className="font-bold text-amber-950 text-sm">{t.refillNeeded}</p>
                 <p className="text-xs text-amber-800 tabular-nums">
                   {lowStockMeds.length} {t.refillCount}
                 </p>
@@ -118,11 +190,11 @@ export function TodayScreen({
 
           {refillOpen && (
             <div className="mt-3 pt-3 border-t border-amber-200/70 space-y-3">
-              <ul className="space-y-1 text-sm text-amber-950">
+              <ul className="space-y-1.5 text-sm text-amber-950">
                 {lowStockMeds.map((m) => (
                   <li key={m.id} className="flex justify-between">
                     <span className="font-medium">{m.name}</span>
-                    <span className="tabular-nums text-amber-800">
+                    <span className="tabular-nums font-semibold text-amber-800">
                       {m.remainingUnits} {getUnitLabel(m.form, t)} {t.left}
                     </span>
                   </li>
@@ -132,7 +204,7 @@ export function TodayScreen({
                 <button
                   type="button"
                   onClick={handleWaRefill}
-                  className="flex-1 min-h-[44px] px-3 py-2 rounded-2xl bg-[#0D9488] text-white text-sm font-semibold flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] px-3 py-2 rounded-2xl bg-[#0D9488] text-white text-sm font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
                 >
                   <MessageCircle className="w-4 h-4" />
                   {t.waRefill}
@@ -140,7 +212,7 @@ export function TodayScreen({
                 <button
                   type="button"
                   onClick={handleRemindTomorrow}
-                  className="flex-1 min-h-[44px] px-3 py-2 rounded-2xl bg-white text-amber-900 border border-amber-300 text-sm font-semibold flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] px-3 py-2 rounded-2xl bg-white text-amber-900 border border-amber-300 text-sm font-semibold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
                 >
                   <Bell className="w-4 h-4" />
                   {t.remindTomorrow}
@@ -152,12 +224,36 @@ export function TodayScreen({
       )}
 
       {totalScheduled === 0 && activePrn.length === 0 ? (
-        <div className="clay-card p-8 text-center space-y-4">
-          <p className="text-slate-600">{t.noScheduledToday}</p>
+        <div className="clay-card p-7 text-center space-y-5 mt-2">
+          <div className="flex justify-center">
+            <BrandMark className="w-16 h-16 shadow-md rounded-2xl" />
+          </div>
+          <div className="space-y-1.5">
+            <h2 className="text-lg font-bold text-slate-900">{t.emptyTitle}</h2>
+            <p className="text-sm text-slate-500 leading-relaxed max-w-xs mx-auto">
+              {t.emptySubtitle}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F2F6F5] text-xs font-semibold text-slate-700">
+              <Bell className="w-3.5 h-3.5 text-[#0D9488]" />
+              {t.tipReminders}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F2F6F5] text-xs font-semibold text-slate-700">
+              <PackageCheck className="w-3.5 h-3.5 text-[#0D9488]" />
+              {t.tipStock}
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F2F6F5] text-xs font-semibold text-slate-700">
+              <MessageCircle className="w-3.5 h-3.5 text-[#0D9488]" />
+              {t.tipWhatsapp}
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={onOpenAdd}
-            className="min-h-[48px] px-5 py-3 rounded-2xl bg-[#0D9488] text-white font-semibold inline-flex items-center gap-2"
+            className="w-full min-h-[52px] px-5 py-3 rounded-2xl bg-[#0D9488] text-white font-bold text-base inline-flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-transform"
           >
             <Plus className="w-5 h-5" />
             {t.addFirstMed}
@@ -168,30 +264,60 @@ export function TodayScreen({
           {BUCKET_ORDER.map((bucketKey) => {
             const items = buckets[bucketKey];
             if (items.length === 0) return null;
+            const BucketIcon = BUCKET_META[bucketKey].icon;
+            const iconColor = BUCKET_META[bucketKey].color;
             return (
               <section key={bucketKey} className="space-y-2.5">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 px-1">
-                  {bucketLabels[bucketKey]}
-                </h2>
+                <div className="flex items-center justify-between px-1">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                    <BucketIcon className={`w-4 h-4 ${iconColor}`} />
+                    {bucketLabels[bucketKey]}
+                  </h2>
+                  <span className="text-xs font-semibold text-slate-400 tabular-nums">
+                    {items.filter((i) => i.log?.status === 'taken').length}/{items.length}
+                  </span>
+                </div>
                 {items.map(({ med, slot, log }) => {
                   const isTaken = log?.status === 'taken';
                   const isSkipped = log?.status === 'skipped';
+                  const low = isLowStock(med);
                   const btnHeight = settings.elderMode ? 'min-h-[52px]' : 'min-h-[48px]';
                   return (
-                    <div key={`${med.id}-${slot}`} className="clay-card p-4 space-y-3">
+                    <div
+                      key={`${med.id}-${slot}`}
+                      className={`clay-card p-4 space-y-3 transition-opacity ${
+                        isTaken ? 'bg-emerald-50/30' : ''
+                      }`}
+                    >
                       <div className="flex items-start gap-3">
                         <MedThumbnail photoId={med.photoId} form={med.form} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
-                            <h3 className="font-bold text-slate-900 truncate">{med.name}</h3>
-                            <span className="text-xs font-semibold tabular-nums px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 shrink-0">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="w-2.5 h-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: med.colorTag || '#0D9488' }}
+                              />
+                              <h3 className="font-bold text-slate-900 truncate">{med.name}</h3>
+                            </div>
+                            <span className="text-xs font-bold tabular-nums px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 shrink-0">
                               {formatTime12h(slot)}
                             </span>
                           </div>
-                          <p className="text-sm text-slate-600 mt-0.5 tabular-nums">
-                            {med.dosePerIntake} {getUnitLabel(med.form, t)} · {mealText(med.mealTiming)}
-                            {med.strength ? ` · ${med.strength}` : ''}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                            <span className="text-xs font-medium text-slate-600 tabular-nums">
+                              {med.dosePerIntake} {getUnitLabel(med.form, t)}
+                              {med.strength ? ` · ${med.strength}` : ''}
+                            </span>
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-[#0D9488]">
+                              {mealText(med.mealTiming)}
+                            </span>
+                            {low && (
+                              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-[#D97706]">
+                                {t.lowStockBadge}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
 
@@ -200,23 +326,23 @@ export function TodayScreen({
                           type="button"
                           disabled={Boolean(log)}
                           onClick={() => onTake(med, slot)}
-                          className={`flex-1 ${btnHeight} px-4 rounded-2xl font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors ${
+                          className={`flex-1 ${btnHeight} px-4 rounded-2xl font-semibold text-sm flex items-center justify-center gap-1.5 transition-all ${
                             isTaken
                               ? 'bg-[#10B981]/15 text-[#065F46]'
                               : isSkipped
                               ? 'bg-slate-100 text-slate-400'
-                              : 'bg-[#0D9488] text-white active:bg-[#0F766E]'
+                              : 'bg-[#0D9488] text-white active:scale-[0.98]'
                           }`}
                         >
                           <Check className="w-4 h-4" />
-                          {isTaken ? t.taken : t.take}
+                          {isTaken ? t.taken : isSkipped ? t.skipped : t.take}
                         </button>
 
                         {!log && (
                           <button
                             type="button"
                             onClick={() => onSkip(med, slot)}
-                            className={`${btnHeight} px-3.5 rounded-2xl bg-slate-100 text-slate-700 font-medium text-sm flex items-center gap-1`}
+                            className={`${btnHeight} px-3.5 rounded-2xl bg-slate-100 text-slate-700 font-medium text-sm flex items-center gap-1 active:scale-[0.98] transition-transform`}
                             aria-label={t.skip}
                           >
                             <SkipForward className="w-4 h-4" />
@@ -227,7 +353,7 @@ export function TodayScreen({
                         <button
                           type="button"
                           onClick={() => onOpenAlarm([med], slot)}
-                          className={`${btnHeight} w-12 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0`}
+                          className={`${btnHeight} w-12 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 active:scale-[0.98] transition-transform`}
                           aria-label={t.alarmGuideTitle}
                         >
                           <Bell className="w-4 h-4" />
@@ -249,15 +375,21 @@ export function TodayScreen({
                 <div key={med.id} className="clay-card p-4 flex items-center gap-3">
                   <MedThumbnail photoId={med.photoId} form={med.form} />
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-slate-900 truncate">{med.name}</h3>
-                    <p className="text-sm text-slate-600 tabular-nums">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: med.colorTag || '#0D9488' }}
+                      />
+                      <h3 className="font-bold text-slate-900 truncate">{med.name}</h3>
+                    </div>
+                    <p className="text-sm text-slate-600 tabular-nums mt-0.5">
                       {med.dosePerIntake} {getUnitLabel(med.form, t)} · {med.remainingUnits} {t.left}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onTake(med, 'prn')}
-                    className="min-h-[48px] px-4 rounded-2xl bg-[#0D9488] text-white font-semibold text-sm flex items-center gap-1.5 shrink-0"
+                    className="min-h-[48px] px-4 rounded-2xl bg-[#0D9488] text-white font-semibold text-sm flex items-center gap-1.5 shrink-0 active:scale-[0.98] transition-transform"
                   >
                     <Check className="w-4 h-4" />
                     {t.take}

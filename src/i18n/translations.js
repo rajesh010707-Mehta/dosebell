@@ -146,6 +146,8 @@ export const translations = {
     colorTagLabel: 'Color tag',
     quickTimesLabel: 'Quick times',
     lowStockBadge: 'Low stock',
+    alarmForDays: 'Repeats for',
+    untilLabel: 'until',
   },
   hi: {
     appName: 'DoseBell',
@@ -294,5 +296,7 @@ export const translations = {
     colorTagLabel: 'रंग टैग',
     quickTimesLabel: 'आसान समय',
     lowStockBadge: 'कम स्टॉक',
+    alarmForDays: 'अलार्म अवधि:',
+    untilLabel: 'तक',
   },
 };

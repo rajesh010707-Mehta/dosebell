@@ -76,11 +76,23 @@ function buildVEvent({ uid, sequence, dtstart, summary, description, rrule }) {
   return lines.join('\r\n');
 }
 
-function getStockRrule(meds) {
+export function getStockDaysCount(meds) {
   const counts = meds.map((m) => getDaysLeft(m)).filter((d) => d !== null && !Number.isNaN(d));
-  if (counts.length === 0) return 'FREQ=DAILY';
-  const maxDays = Math.max(1, ...counts);
-  return `FREQ=DAILY;COUNT=${maxDays}`;
+  if (counts.length === 0) return null;
+  return Math.max(1, ...counts);
+}
+
+function getStockRrule(meds, baseDate = new Date()) {
+  const maxDays = getStockDaysCount(meds);
+  if (maxDays === null) return 'FREQ=DAILY';
+  const endDate = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate() + maxDays - 1
+  );
+  const pad = (n) => String(n).padStart(2, '0');
+  const until = `${endDate.getFullYear()}${pad(endDate.getMonth() + 1)}${pad(endDate.getDate())}T235959Z`;
+  return `FREQ=DAILY;UNTIL=${until}`;
 }
 
 export function buildMedicineIcs(medicines, options = {}) {

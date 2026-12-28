@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Bell, Check, Copy, ExternalLink, X } from 'lucide-react';
-import { buildMedicineIcs, downloadIcsFile, getGoogleCalendarUrl } from '../utils/ics';
+import { buildMedicineIcs, downloadIcsFile, getGoogleCalendarUrl, getStockDaysCount } from '../utils/ics';
 
 export function AlarmGuideSheet({
   meds,
@@ -14,6 +14,19 @@ export function AlarmGuideSheet({
 
   const targetMeds = meds.filter((m) => m.active && !m.isPRN && m.times?.length > 0);
   const allConfirmed = targetMeds.length > 0 && targetMeds.every((m) => Boolean(m.alarmSetAt));
+  const stockDays = getStockDaysCount(targetMeds);
+  const endDateStr =
+    stockDays !== null
+      ? (() => {
+          const d = new Date();
+          d.setDate(d.getDate() + stockDays - 1);
+          return d.toLocaleDateString(settings.language === 'hi' ? 'hi-IN' : 'en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          });
+        })()
+      : null;
 
   const handleAddToCalendar = () => {
     const ics = buildMedicineIcs(targetMeds, {
@@ -54,6 +67,12 @@ export function AlarmGuideSheet({
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {stockDays !== null && (
+          <div className="rounded-2xl bg-teal-50 border border-teal-200/70 px-3.5 py-2.5 text-xs font-semibold text-[#0D9488] tabular-nums">
+            {t.alarmForDays} {stockDays} {stockDays === 1 ? t.dayLeft : t.daysLeft} ({endDateStr} {t.untilLabel})
+          </div>
+        )}
 
         <p className="text-sm text-slate-600">{t.alarmGuideSubtitle}</p>
 

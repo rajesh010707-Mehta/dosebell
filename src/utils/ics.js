@@ -1,3 +1,5 @@
+import { getDaysLeft } from './stock.js';
+
 function escapeIcsText(str) {
   return String(str || '')
     .replace(/\\/g, '\\\\')
@@ -74,6 +76,13 @@ function buildVEvent({ uid, sequence, dtstart, summary, description, rrule }) {
   return lines.join('\r\n');
 }
 
+function getStockRrule(meds) {
+  const counts = meds.map((m) => getDaysLeft(m)).filter((d) => d !== null && !Number.isNaN(d));
+  if (counts.length === 0) return 'FREQ=DAILY';
+  const maxDays = Math.max(1, ...counts);
+  return `FREQ=DAILY;COUNT=${maxDays}`;
+}
+
 export function buildMedicineIcs(medicines, options = {}) {
   const { bundleReminders = true, includeBackupReminder = false } = options;
   const activeScheduled = medicines.filter((m) => m.active && !m.isPRN && m.times?.length > 0);
@@ -101,6 +110,7 @@ export function buildMedicineIcs(medicines, options = {}) {
       );
       if (origin) descLines.push(`Open DoseBell: ${origin}`);
       const maxSeq = Math.max(...meds.map((m) => m.alarmSequence || 1));
+      const rrule = getStockRrule(meds);
 
       events.push(
         buildVEvent({
@@ -109,7 +119,7 @@ export function buildMedicineIcs(medicines, options = {}) {
           dtstart: toLocalFloating(today, slot),
           summary,
           description: descLines.join('\n'),
-          rrule: 'FREQ=DAILY',
+          rrule,
         })
       );
 
@@ -121,13 +131,14 @@ export function buildMedicineIcs(medicines, options = {}) {
             dtstart: toLocalFloating(today, addMinutesToHHMM(slot, 10)),
             summary: `Backup: ${summary}`,
             description: descLines.join('\n'),
-            rrule: 'FREQ=DAILY',
+            rrule,
           })
         );
       }
     }
   } else {
     for (const med of activeScheduled) {
+      const rrule = getStockRrule([med]);
       for (const slot of med.times) {
         const slotCode = slot.replace(':', '');
         const summary = `DoseBell: ${med.name} (${mealLabel(med.mealTiming)})`;
@@ -140,7 +151,7 @@ export function buildMedicineIcs(medicines, options = {}) {
             dtstart: toLocalFloating(today, slot),
             summary,
             description: descLines.join('\n'),
-            rrule: 'FREQ=DAILY',
+            rrule,
           })
         );
       }
@@ -212,7 +223,7 @@ export function getGoogleCalendarUrl(meds, slot) {
     action: 'TEMPLATE',
     text: `DoseBell: ${names}`,
     dates: `${start}/${end}`,
-    recur: 'RRULE:FREQ=DAILY',
+    recur: `RRULE:${getStockRrule(meds)}`,
     ctz: tz,
     details: meds.map((m) => `${m.name} (${m.dosePerIntake} ${m.form}, ${mealLabel(m.mealTiming)})`).join('\n'),
   });
